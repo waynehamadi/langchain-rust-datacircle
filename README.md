@@ -19,7 +19,7 @@ cargo add langchain-rust-datacircle --git https://github.com/waynehamadi/langcha
 
 It works with langchain-rust 4.6 to 8. It needs Rust 1.88 or later, and langchain-rust 7 and 8 need Rust 1.90 or later. The tools use your app's own langchain-rust, with the features you chose.
 
-On a langchain-rust older than 8, run this once after `cargo add`, so that your app and the tools share one langchain-rust (put your own version in place of 4.6.0):
+On a langchain-rust older than 8, your app and the tools need the same langchain-rust. If `cargo tree -i langchain-rust@8.0.0` shows the tools on langchain-rust 8, run this once (put your own version in place of 4.6.0):
 
 ```sh
 cargo update -p langchain-rust@8.0.0 --precise 4.6.0
