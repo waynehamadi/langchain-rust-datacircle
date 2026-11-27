@@ -1,0 +1,36 @@
+[package]
+name = "langchain-rust-datacircle"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Datacircle's open API as langchain-rust tools: find the best GTM APIs, their plans, prices and providers. No key."
+license = "MIT"
+repository = "https://github.com/waynehamadi/langchain-rust-datacircle"
+homepage = "https://datacircle.dev"
+readme = "README.md"
+keywords = ["langchain", "llm", "tools", "gtm", "api"]
+categories = ["api-bindings", "web-programming::http-client"]
+exclude = [".github"]
+
+[features]
+default = ["rustls"]
+# The TLS of the calls to the API, as reqwest's own features name them.
+rustls = ["reqwest/rustls"]
+native-tls = ["reqwest/native-tls"]
+
+[dependencies]
+# Its Tool trait alone, the same from 4.6 to 8: the app's own langchain-rust, with the features it chose, is the one
+# the tools take.
+langchain-rust = { version = ">=4.6, <9", default-features = false }
+async-trait = "0.1"
+reqwest = { version = "0.13", default-features = false, features = ["charset", "http2", "system-proxy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["time"] }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+langchain-rust = { version = ">=4.6, <9", features = ["ollama"] }
+futures = "0.3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "time"] }

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo check --no-default-features --features native-tls
+  langchain-rust:
+    # The tests, the README's code with them, on the first langchain-rust 4.6 and 7 the crate takes. tests/latest.rs
+    # is langchain-rust 8's own paths alone.
+    strategy:
+      matrix:
+        version: ["4.6.0", "7.0.0"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo update -p langchain-rust --precise ${{ matrix.version }}
+      - run: cargo test --lib --test tools --test agent
+      - run: cargo test --doc
+  msrv:
+    # Rust 1.88, on langchain-rust 4.6: langchain-rust 7 and 8 take 1.90 themselves.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88
+      - run: cargo update -p langchain-rust --precise 4.6.0
+      - run: cargo check --lib --test tools --test agent
