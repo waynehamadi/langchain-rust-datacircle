@@ -152,13 +152,17 @@ pub(crate) async fn best_plans(client: &Client, args: BestPlansArgs) -> Result<V
         Err(Error::Api { status: 404, message }) => {
             // A provider's name sent as the API's slug, like bright data: said so when it is one, else the API's
             // words and where a provider's plans are (qwen2.5:3b sent bright data here again and again on the words
-            // alone).
-            let message = match client.get(&format!("/providers/{slug}"), &[]).await {
+            // alone). Its name alone is read: plans=none, not Bright Data's 1.9 MB of plans.
+            let message = match client
+                .get(&format!("/providers/{slug}"), &[("plans", "none".to_owned())])
+                .await
+            {
                 Ok(found) => format!(
                     "{} is a provider, not an API: datacircle_provider with slug {slug} gives the APIs it sells, \
                      datacircle_search_plans with its name as query its plans",
-                    found["provider"]
-                        .as_str()
+                    found
+                        .get("provider")
+                        .and_then(Value::as_str)
                         .filter(|name| !name.is_empty())
                         .unwrap_or(&slug)
                 ),
@@ -270,7 +274,11 @@ pub(crate) async fn provider(client: &Client, args: ProviderArgs) -> Result<Valu
             "Give a provider's slug or name, like bright-data or Bright Data".to_owned(),
         ));
     }
-    let answer = match client.get(&format!("/providers/{slug}"), &[]).await {
+    // Its best plan alone on each API: Bright Data's whole answer passes 1.9 MB, its best plans 24 kB.
+    let answer = match client
+        .get(&format!("/providers/{slug}"), &[("plans", "best".to_owned())])
+        .await
+    {
         Err(Error::Api { status: 404, message }) => {
             // The API's words name its own address: the tool that finds a provider's name instead.
             return Err(Error::Api {
@@ -284,9 +292,13 @@ pub(crate) async fn provider(client: &Client, args: ProviderArgs) -> Result<Valu
     };
     let mut apis: Vec<Value> = items(&answer["apis"])
         .map(|entry| {
-            let plans: Vec<&Map<String, Value>> = items(&entry["plans"]).collect();
+            let plans: Vec<&Map<String, Value>> = entry.get("plans").into_iter().flat_map(items).collect();
             let mut kept = brief(entry, &["api", "slug", "rank", "bestPage"]);
-            kept["plans"] = json!(plans.len());
+            // How many it has there: plans=best gives its best plan alone, and the count beside it.
+            kept["plans"] = match entry.get("planCount").and_then(Value::as_u64) {
+                Some(count) => json!(count),
+                None => json!(plans.len()),
+            };
             if let Some(best) = best_plan(&plans) {
                 kept["best"] = brief(best, &["plan", "score", "perThousand", "page"]);
             }
